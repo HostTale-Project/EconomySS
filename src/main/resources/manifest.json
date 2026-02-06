@@ -1,0 +1,22 @@
+{
+    "Group": "HostTale",
+    "Name": "EconomySS",
+    "Version": "0.0.2",
+    "Description": "Economy extension for SimpleScripting - provides economy API to JavaScript mods",
+    "Authors": [
+        {
+            "Name": "HostTale"
+        }
+    ],
+    "Website": "github.com/hosttale",
+    "ServerVersion": "*",
+    "Dependencies": {
+        "HostTale:SimpleScripting": "*"
+    },
+    "OptionalDependencies": {
+        
+    },
+    "DisabledByDefault": false,
+    "Main": "com.hosttale.economyss.EconomySSPlugin",
+    "IncludesAssetPack": true
+}

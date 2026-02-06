@@ -1,0 +1,10 @@
+{
+  "id": "player-shops",
+  "name": "Player Shops",
+  "version": "1.0.0",
+  "entrypoint": "main.js",
+  "enabled": false,
+  "requiredAssetPacks": [],
+  "permissions": [],
+  "description": "Economy-integrated shop system. Buy and sell items with server currency."
+}
