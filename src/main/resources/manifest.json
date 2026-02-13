@@ -14,7 +14,7 @@
         "HostTale:SimpleScripting": "*"
     },
     "OptionalDependencies": {
-        
+        "TheNewEconomy:VaultUnlocked": "*"
     },
     "DisabledByDefault": false,
     "Main": "com.hosttale.economyss.EconomySSPlugin",

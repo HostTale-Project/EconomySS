@@ -25,7 +25,8 @@ public final class EconomyApi {
         this.providers = new ArrayList<>();
         
         // Register providers in priority order
-        providers.add(new EconomyApiProvider(logger.getSubLogger("economyapi")));
+        // VaultUnlocked first as it's the most standard API
+        providers.add(new VaultUnlockedProvider(logger.getSubLogger("vaultunlocked")));
         providers.add(new EliteEssentialsProvider(logger.getSubLogger("eliteessentials")));
     }
 

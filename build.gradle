@@ -56,6 +56,9 @@ dependencies {
     // SimpleScripting extension dependency - use built JAR
     compileOnly(files('../SimpleScripting/build/libs/SimpleScripting-2.0.0.jar'))
     
+    // VaultUnlocked API dependency
+    compileOnly('net.cfh.vault:VaultUnlocked:2.18.3')
+    
     // Your dependencies here
 }
 
@@ -68,6 +71,10 @@ repositories {
     maven {
         name = "hytale-pre-release"
         url = uri("https://maven.hytale.com/pre-release")
+    }
+    maven {
+        name = "VaultUnlocked"
+        url = uri("https://repo.codemc.io/repository/creatorfromhell/")
     }
 }
 

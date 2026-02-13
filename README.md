@@ -1,347 +1,318 @@
-# Hytale Plugin Template
+# EconomySS - Economy Extension for SimpleScripting
 
-A minimal, ready-to-use template for creating Hytale plugins with modern build tools and automated testing.
-
-> **✨ Builds immediately without any changes!** Clone and run `./gradlew shadowJar` to get a working plugin JAR.
+A SimpleScripting extension that provides multi-provider economy integration for JavaScript mods. Supports VaultUnlocked, EliteEssentials, and other economy plugins.
 
 ## Features
 
-✅ **Modern Build System** - Gradle with Kotlin DSL  
-✅ **Automated Testing** - Custom Gradle plugin for one-command server testing  
-✅ **Java 25** - Latest Java features  
-✅ **ShadowJar** - Automatic dependency bundling  
-✅ **CI/CD Ready** - GitHub Actions workflow included  
-✅ **Minimal Structure** - Only essential files, write your own code
+✅ **Multi-Provider Support** - Automatically detects and integrates with economy plugins  
+✅ **VaultUnlocked Integration** - First-class support for the VaultUnlocked API  
+✅ **TypeScript Definitions** - Complete type definitions for the economy API  
+✅ **Example Mod Included** - Player shops example demonstrating the economy API  
+✅ **Event System** - Balance change notifications via extension event bus  
+✅ **Clean JS API** - Simple, promise-like interface for JS mods
 
 ---
 
-## Quick Start
+## Supported Economy Providers
+
+EconomySS automatically detects and integrates with the following economy plugins (in priority order):
+
+1. **VaultUnlocked** (recommended) - Universal economy API compatible with multiple economy plugins
+2. **EliteEssentials** - Built-in economy system
+
+### Using VaultUnlocked
+
+VaultUnlocked is the recommended provider as it acts as a bridge to many economy plugins:
+
+- EconTale
+- TheEconomy
+- DynastyEconomy
+- Coins
+- Maiconomy
+- EcoTale
+- EasyEcon
+
+To use VaultUnlocked:
+
+1. Install [VaultUnlocked](https://www.curseforge.com/hytale/mods/vaultunlocked) plugin
+2. Install any VaultUnlocked-compatible economy plugin
+3. Install EconomySS - it will automatically detect and use VaultUnlocked
+
+**Note**: EconomySS automatically handles VaultUnlocked's threading requirements. All economy operations are executed on the main server thread transparently, so JavaScript mods can use a simple synchronous API.
+
+---
+
+## Installation
 
 ### Prerequisites
 
-- **Java 25 JDK** - [Download here](https://www.oracle.com/java/technologies/downloads/)
-- **IntelliJ IDEA** - [Download here](https://www.jetbrains.com/idea/download/) (Community Edition is fine)
-- **Git** - [Download here](https://git-scm.com/)
+- **Hytale Server** with SimpleScripting plugin installed
+- **Java 25 JDK** for building
+- **Economy Provider** (VaultUnlocked + compatible economy plugin, or EliteEssentials)
 
-### 1. Clone or Download
-
-```bash
-git clone https://github.com/yourusername/hytale-plugin-template.git
-cd hytale-plugin-template
-```
-
-**The template builds immediately without any changes!**  
-You can customize it later when you're ready to develop your plugin.
-
-### 2. Build Immediately (No Changes Needed!)
-
-The template works out-of-the-box:
+### Build & Install
 
 ```bash
-# Windows
-gradlew.bat shadowJar
-
-# Linux/Mac
-./gradlew shadowJar
+./gradlew build
 ```
 
-Your plugin JAR will be in: `build/libs/TemplatePlugin-1.0.0.jar`
+Copy `build/libs/EconomySS-1.0.0.jar` to your server's plugins folder alongside SimpleScripting.
 
-### 3. Customize Your Plugin (Optional)
+### Verify Installation
 
-When ready to customize, edit these files:
-
-**`settings.gradle.kts`:**
-
-```kotlin
-rootProject.name = "your-plugin-name"
+Check server logs for:
+```
+[SimpleScripting] Extension 'economy-ss' registered with priority 50
+[EconomySS] Economy provider: VaultUnlocked
 ```
 
-**`gradle.properties`:**
+---
 
-```properties
-pluginGroup=com.yourname
-pluginVersion=1.0.0
-pluginDescription=Your plugin description
-```
+## For JavaScript Mod Developers
 
-**`src/main/resources/manifest.json`:**
+### Using the Economy API
 
-```json
-{
-  "Group": "YourName",
-  "Name": "YourPluginName",
-  "Main": "com.yourname.yourplugin.YourPlugin"
+The `economy` global is automatically available in all JS mods when EconomySS is installed:
+
+```javascript
+function onEnable() {
+  // Check if economy is available
+  if (!economy.isAvailable()) {
+    log.warn("No economy provider found!");
+    return;
+  }
+  
+  log.info("Economy provider: " + economy.getName());
+  
+  commands.register({
+    name: "balance",
+    executor: (sender, args) => {
+      const uuid = sender.getUuid();
+      const balance = economy.balance(uuid);
+      sender.sendMessage("§aYour balance: $" + balance.toFixed(2));
+    }
+  });
 }
 ```
 
-**Rename the main plugin class:**
+### API Methods
 
-- Rename `src/main/java/com/example/templateplugin/TemplatePlugin.java`
-- Update package name to match your `pluginGroup`
-
-### 4. Build Your Plugin
-
-```bash
-# Windows
-gradlew.bat shadowJar
-
-# Linux/Mac
-./gradlew shadowJar
+```typescript
+interface EconomyApi {
+  /** Check if an economy provider is available */
+  isAvailable(): boolean;
+  
+  /** Get the name of the current economy provider */
+  getName(): string;
+  
+  /** Get a player's balance */
+  balance(playerUuid: string): number;
+  
+  /** Deposit money to a player's account */
+  deposit(playerUuid: string, amount: number): boolean;
+  
+  /** Withdraw money from a player's account */
+  withdraw(playerUuid: string, amount: number): boolean;
+  
+  /** Check if a player has at least the specified amount */
+  has(playerUuid: string, amount: number): boolean;
+}
 ```
 
-Your plugin JAR will be in: `build/libs/YourPluginName-1.0.0.jar`
+### Complete Example: Shop System
 
-### 5. Implement Your Plugin
+See the bundled `player-shops` example mod for a complete implementation:
 
-Write your plugin code in `src/main/java/`:
-
-- Commands
-- Event listeners
-- Services
-- Storage
-- Utilities
-
-See our [documentation](../Documentation/) for examples and patterns.
-
-### 6. Test Your Plugin (Automated!)
-
-```bash
-# Windows
-gradlew.bat runServer
-
-# Linux/Mac
-./gradlew runServer
+```javascript
+// Simplified shop command
+commands.register({
+  name: "shop",
+  executor: (sender, args) => {
+    if (args.length === 0) {
+      sender.sendMessage("§e/shop buy <item>");
+      return;
+    }
+    
+    const item = args[0];
+    const price = shopPrices[item] || 100;
+    
+    if (economy.withdraw(sender.getUuid(), price)) {
+      // Give item to player
+      sender.sendMessage("§aPurchased " + item + " for $" + price);
+    } else {
+      sender.sendMessage("§cNot enough money! Need $" + price);
+    }
+  }
+});
 ```
-
-This will:
-
-1. Download the Hytale server (cached for future runs)
-2. Build your plugin
-3. Copy it to the server's mods folder
-4. Start the server with interactive console
 
 ---
 
-## Project Structure
+## Bundled Example Mod
 
-```
-TemplatePlugin/
-├── .github/workflows/
-│   └── build.yml                    # CI/CD workflow
-├── buildSrc/
-│   ├── build.gradle.kts             # Custom plugin configuration
-│   └── src/main/kotlin/
-│       └── RunHytalePlugin.kt       # Automated server testing
-├── src/main/
-│   ├── java/com/example/templateplugin/
-│   │   └── TemplatePlugin.java      # Minimal main class (example)
-│   └── resources/
-│       └── manifest.json            # Plugin metadata
-├── .gitignore                       # Git ignore rules
-├── build.gradle.kts                 # Build configuration
-├── gradle.properties                # Project properties
-├── settings.gradle.kts              # Project settings
-├── LICENSE                          # MIT License
-└── README.md                        # This file
-```
+EconomySS includes a **player-shops** example that demonstrates:
 
-**Note:** This is a minimal template. Create your own folder structure:
+- Price configuration
+- Purchase commands
+- Balance checking
+- Transaction feedback
+- Database integration for shop data
 
-- `commands/` - For command implementations
-- `listeners/` - For event listeners
-- `services/` - For business logic
-- `storage/` - For data persistence
-- `utils/` - For utility classes
-- `config/` - For configuration management
+The example is installed on first server run with `"enabled": false`. Enable it in `mods/SimpleScripting/mods-js/player-shops/mod.json` by setting `"enabled": true`.
 
 ---
 
-## Development Workflow
+## For Extension Developers
+
+### How EconomySS Extends SimpleScripting
+
+EconomySS demonstrates all extension capabilities:
+
+#### 1. Extension Registration
+
+```java
+public class EconomyExtension implements SimpleScriptingExtension {
+    
+    @Override
+    public String getExtensionId() {
+        return "economy-ss";
+    }
+    
+    @Override
+    public int getPriority() {
+        return 50;  // Core extension priority
+    }
+    
+    @Override
+    public void onRegister(ExtensionContext context) {
+        // Register the economy API
+        context.registerGlobalApi("economy", (modId, runtime, logger) -> 
+            new EconomyApi(logger, context.getEventBus())
+        );
+    }
+}
+```
+
+#### 2. TypeScript Definitions
+
+```java
+@Override
+public String getTypeDefinitions() {
+    try (InputStream in = getClass().getClassLoader()
+            .getResourceAsStream("economy.d.ts")) {
+        if (in == null) return null;
+        return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    } catch (IOException e) {
+        return null;
+    }
+}
+```
+
+The `economy.d.ts` file is automatically merged with core types when JS mods run `/createmod` or `/updatetypes`.
+
+#### 3. Example Mods
+
+```java
+@Override
+public String[] getExampleModPaths() {
+    return new String[] {"examples/player-shops"};
+}
+```
+
+Example mods are installed on first run with complete type definitions (core + all extensions).
+
+#### 4. Event System
+
+```java
+public class EconomyApi {
+    private final ExtensionEventBus eventBus;
+    
+    public boolean deposit(String uuid, double amount) {
+        boolean success = provider.deposit(uuid, amount);
+        if (success) {
+            eventBus.emit("economy:balance-changed", 
+                new BalanceEvent(uuid, amount, "deposit"));
+        }
+        return success;
+    }
+}
+```
+
+JS mods can listen:
+```javascript
+extensions.on("economy:balance-changed", event => {
+  log.info("Balance changed: " + event.type);
+});
+```
+
+---
+
+## Architecture
+
+### Multi-Provider Support
+
+EconomySS uses an adapter pattern to support multiple economy plugins:
+
+```
+EconomyApi (exposed to JS)
+    ↓
+EconomyProvider (interface)
+    ↓
+├── VaultUnlockedProvider
+├── EliteEssentialsProvider
+└── (future providers)
+```
+
+The active provider is auto-detected at runtime.
+
+### Per-Mod Isolation
+
+Each JS mod gets its own `EconomyApi` instance created by the factory:
+
+```java
+context.registerGlobalApi("economy", (modId, runtime, logger) -> 
+    new EconomyApi(logger, eventBus)  // New instance per mod
+);
+```
+
+This ensures mods can't interfere with each other's economy operations.
+
+---
+
+## Development
 
 ### Building
 
 ```bash
-# Compile only
-./gradlew compileJava
-
-# Build plugin JAR
-./gradlew shadowJar
-
-# Clean and rebuild
-./gradlew clean shadowJar
+./gradlew build
 ```
 
-### Testing
+### Testing Locally
 
-```bash
-# Run server with your plugin
-./gradlew runServer
+1. Build SimpleScripting and EconomySS
+2. Copy both JARs to server plugins
+3. Install an economy provider (VaultUnlocked or EliteEssentials)
+4. Check logs for successful registration
 
-# Run unit tests
-./gradlew test
+### Adding New Economy Providers
 
-# Clean test server
-rm -rf run/
-```
-
-### Debugging
-
-```bash
-# Run server in debug mode
-./gradlew runServer -Pdebug
-
-# Then connect your IDE debugger to localhost:5005
-```
+1. Implement `EconomyProvider` interface
+2. Add detection logic in `EconomyProviderRegistry`
+3. Update documentation
 
 ---
 
-## Customization
+## License
 
-### Adding Dependencies
-
-Edit `build.gradle.kts`:
-
-```kotlin
-dependencies {
-    // Hytale API (provided by server)
-    compileOnly(files("./HytaleServer.jar"))
-
-    // Your dependencies (will be bundled)
-    implementation("com.google.code.gson:gson:2.10.1")
-
-    // Test dependencies
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
-}
-```
-
-### Configuring Server Testing
-
-**Run Hytale Server** - A Gradle plugin to download and run a Hytale server for development and testing purposes. The server files will be located in the `run/` directory of the project. Before starting the server it will compile (shadowJar task) and copy the plugin jar to the server's `mods/` folder.
-
-**Usage:**
-
-Edit `build.gradle.kts`:
-
-```kotlin
-runHytale {
-    jarUrl = "url to hytale server jar"
-}
-```
-
-Run the server with:
-
-```bash
-# Windows
-gradlew.bat runServer
-
-# Linux/Mac
-./gradlew runServer
-```
-
-**Features:**
-
-- ✅ Automatic server JAR download and caching
-- ✅ Compiles and deploys your plugin automatically
-- ✅ Starts server with interactive console
-- ✅ One-command workflow: `./gradlew runServer`
-- ✅ Server files in `run/` directory (gitignored)
-
-### Implementing Your Plugin
-
-**Recommended folder structure:**
-
-```
-src/main/java/com/yourname/yourplugin/
-├── YourPlugin.java          # Main class
-├── commands/                # Commands
-├── listeners/               # Event listeners
-├── services/                # Business logic
-├── storage/                 # Data persistence
-├── config/                  # Configuration
-└── utils/                   # Utilities
-```
-
-**See our documentation for examples:**
-
-- [Getting Started with Plugins](https://britakee-studios.gitbook.io/hytale-modding-documentation/plugins-java-development/07-getting-started-with-plugins)
-- [Advanced Plugin Patterns](https://britakee-studios.gitbook.io/hytale-modding-documentation/plugins-java-development/12-advanced-plugin-patterns)
-- [Common Plugin Features](https://britakee-studios.gitbook.io/hytale-modding-documentation/plugins-java-development/14-common-plugin-features)
+MIT License - See LICENSE file for details
 
 ---
 
-## CI/CD
+## Support
 
-This template includes a GitHub Actions workflow that:
-
-1. ✅ Builds your plugin on every push
-2. ✅ Runs tests
-3. ✅ Uploads artifacts
-4. ✅ Creates releases (when you tag)
-
-### Creating a Release
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-GitHub Actions will automatically build and create a release with your plugin JAR.
-
----
-
-## Best Practices
-
-### ✅ DO:
-
-- Use the Service-Storage pattern for data management
-- Write unit tests for your business logic
-- Use structured logging (not `System.out.println`)
-- Handle errors gracefully
-- Document your public API
-- Version your releases semantically (1.0.0, 1.1.0, etc.)
-
-### ❌ DON'T:
-
-- Hardcode configuration values
-- Block the main thread with heavy operations
-- Ignore exceptions
-- Use deprecated APIs
-- Commit sensitive data (API keys, passwords)
-
----
-
-## Troubleshooting
-
-### Build Fails
-
-```bash
-# Clean and rebuild
-./gradlew clean build --refresh-dependencies
-```
-
-### Server Won't Start
-
-1. Check that `jarUrl` in `build.gradle.kts` is correct
-2. Verify Java 25 is installed: `java -version`
-3. Check logs in `run/logs/`
-
-### Plugin Not Loading
-
-1. Verify `manifest.json` has correct `Main` class
-2. Check server logs for errors
-3. Ensure all dependencies are bundled in JAR
-
----
-
-## Documentation
-
-For detailed guides on plugin development, see:
-
-- [Hytale Modding Documentation](https://github.com/yourusername/hytale-modding/tree/main/Documentation)
-- [Getting Started with Plugins](../Documentation/07-getting-started-with-plugins.md)
-- [Advanced Plugin Patterns](../Documentation/12-advanced-plugin-patterns.md)
-- [Common Plugin Features](../Documentation/14-common-plugin-features.md)
+- [SimpleScripting Wiki](../hosttale-wiki/) - Full extension documentation
+- [Report Issues](https://github.com/your-repo/issues)
+- [Extension API Reference](../hosttale-wiki/src/content/docs/simplescripting/api/extensions.md)
 
 ---
 

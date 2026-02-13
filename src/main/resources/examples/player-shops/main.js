@@ -106,8 +106,6 @@ function showItemInfo(context, itemId) {
 }
 
 function buyItem(player, context, itemId, quantity) {
-    console.info('[Shop] Economy available: ' + economy.isAvailable());
-    
     if (!economy.isAvailable()) {
         context.reply(ui.color('Economy system not available!', '#FF0000'));
         return;
@@ -150,6 +148,9 @@ function buyItem(player, context, itemId, quantity) {
         inv.addItems([stack]);
         context.reply(ui.color('Purchased ' + quantity + 'x ' + itemId + ' for $' + totalCost, '#00FF00'));
         context.reply(ui.color('Balance: $' + economy.balance(uuid), '#00FFFF'));
+    } else {
+        context.reply(ui.color('Transaction failed - please try again', '#FF0000'));
+        console.error('[Shop] Withdraw failed: $' + totalCost + ' from ' + uuid);
     }
 }
 
